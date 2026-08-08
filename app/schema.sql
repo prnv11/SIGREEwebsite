@@ -116,3 +116,17 @@ CREATE TABLE cancellation_request (
 );
 
 CREATE INDEX idx_cancellation_order ON cancellation_request(order_id);
+
+-- Phase 5 additions: payout account tracking, tenure dormancy fields
+
+ALTER TABLE tenure ADD COLUMN needs_payout_update BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE tenure ADD COLUMN reminder_sent BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE payout_account (
+    id                  SERIAL PRIMARY KEY,
+    tenure_id           INTEGER NOT NULL UNIQUE REFERENCES tenure(id) ON DELETE CASCADE,
+    account_holder_name TEXT NOT NULL,
+    account_number      TEXT NOT NULL,
+    ifsc                TEXT NOT NULL,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);

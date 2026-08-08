@@ -2,13 +2,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.database import connect_db, disconnect_db
+from app.scheduler import start_scheduler, stop_scheduler
 from app.routers import tenure, login, event, menu, order, payment, cancellation
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await connect_db()
+    start_scheduler()
     yield
+    stop_scheduler()
     await disconnect_db()
 
 

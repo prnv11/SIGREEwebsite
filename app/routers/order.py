@@ -45,6 +45,14 @@ async def create_order(payload: OrderCreate):
             if datetime.now(timezone.utc) > event["order_deadline"]:
                 raise HTTPException(400, "Order deadline has passed for this event")
 
+            tenure = await conn.fetchrow("SELECT * FROM tenure WHERE id = $1", event["tenure_id"])
+            if tenure["needs_payout_update"]:
+                raise HTTPException(
+                    400,
+                    "This club's payout details aren't set up yet — ordering is "
+                    "temporarily disabled. Please try again shortly.",
+                )
+
             total = 0.0
             item_rows = []
             for item in payload.items:

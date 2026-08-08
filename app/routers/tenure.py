@@ -6,10 +6,11 @@ filled before any other position can be saved. Enforced here, not just in
 the frontend, since this is the one rule that must never be bypassable.
 """
 from datetime import date
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.database import get_pool
+from app.auth import require_role
 
 router = APIRouter(prefix="/tenure", tags=["tenure"])
 
@@ -103,4 +104,38 @@ async def upsert_position(payload: PositionUpsert):
             payload.tenure_id, payload.role_name,
             payload.member_name, payload.phone, payload.email,
         )
+    return dict(row)
+
+
+class PayoutAccountIn(BaseModel):
+    tenure_id: int
+    account_holder_name: str
+    account_number: str
+    ifsc: str
+
+
+@router.put("/payout-account", dependencies=[Depends(require_role("SECRETARY"))])
+async def set_payout_account(payload: PayoutAccountIn, user: dict = Depends(require_role("SECRETARY"))):
+    if user["tenure_id"] != payload.tenure_id:
+        raise HTTPException(403, "Can only set payout details for your own tenure")
+
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """
+                INSERT INTO payout_account (tenure_id, account_holder_name, account_number, ifsc)
+                VALUES ($1, $2, $3, $4)
+                ON CONFLICT (tenure_id)
+                DO UPDATE SET account_holder_name = $2, account_number = $3,
+                              ifsc = $4, updated_at = now()
+                RETURNING id, tenure_id, account_holder_name, ifsc, updated_at
+                """,
+                payload.tenure_id, payload.account_holder_name,
+                payload.account_number, payload.ifsc,
+            )
+            await conn.execute(
+                "UPDATE tenure SET needs_payout_update = false WHERE id = $1",
+                payload.tenure_id,
+            )
     return dict(row)
