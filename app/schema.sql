@@ -101,3 +101,18 @@ CREATE TABLE payment_transaction (
 );
 
 CREATE INDEX idx_payment_order ON payment_transaction(order_id);
+
+-- Phase 4 addition: cancellation requests
+
+CREATE TABLE cancellation_request (
+    id              SERIAL PRIMARY KEY,
+    order_id        INTEGER NOT NULL REFERENCES customer_order(id) ON DELETE CASCADE,
+    reason          TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'PENDING'
+                        CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'ESCALATED')),
+    decided_by      INTEGER REFERENCES position(id),
+    decided_at      TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_cancellation_order ON cancellation_request(order_id);
