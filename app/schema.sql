@@ -85,3 +85,19 @@ CREATE TABLE order_item (
 CREATE INDEX idx_order_event ON customer_order(event_id);
 CREATE INDEX idx_order_item_order ON order_item(order_id);
 CREATE INDEX idx_event_tenure ON event(tenure_id);
+
+-- Phase 3 addition: payment transactions (Razorpay)
+
+CREATE TABLE payment_transaction (
+    id                      SERIAL PRIMARY KEY,
+    order_id                INTEGER NOT NULL REFERENCES customer_order(id),
+    razorpay_order_id       TEXT,
+    razorpay_payment_id     TEXT,
+    razorpay_refund_id      TEXT,
+    amount                  NUMERIC(10, 2) NOT NULL,
+    status                  TEXT NOT NULL DEFAULT 'PENDING'
+                                CHECK (status IN ('PENDING', 'PAID', 'REFUNDED', 'FAILED')),
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_payment_order ON payment_transaction(order_id);

@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.database import connect_db, disconnect_db
-from app.routers import tenure, login, event, menu, order
+from app.routers import tenure, login, event, menu, order, payment
 
 
 @asynccontextmanager
@@ -19,6 +19,7 @@ app.include_router(tenure.router)
 app.include_router(event.router)
 app.include_router(menu.router)
 app.include_router(order.router)
+app.include_router(payment.router)
 
 
 @app.get("/health")
