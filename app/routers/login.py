@@ -6,6 +6,8 @@ actually get accounts.
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+import os
+
 from app.database import get_pool
 from app.auth import (
     hash_password, verify_password, create_access_token, require_role,
@@ -13,9 +15,15 @@ from app.auth import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+OWNER_PASSWORD = os.getenv("OWNER_PASSWORD")  # set this in .env, not committed
+
 
 class LoginIn(BaseModel):
     email: str
+    password: str
+
+
+class OwnerLoginIn(BaseModel):
     password: str
 
 
@@ -47,6 +55,16 @@ async def login(payload: LoginIn):
 
     token = create_access_token(row["position_id"], row["tenure_id"], row["role_name"])
     return {"access_token": token, "token_type": "bearer", "role_name": row["role_name"]}
+
+
+@router.post("/owner-login")
+async def owner_login(payload: OwnerLoginIn):
+    """Site-owner bootstrap login — used only for dormancy reactivation.
+    Not a `position`-backed account, hence the separate path."""
+    if not OWNER_PASSWORD or payload.password != OWNER_PASSWORD:
+        raise HTTPException(401, "Invalid owner password")
+    token = create_access_token(position_id=0, tenure_id=0, role_name="OWNER")
+    return {"access_token": token, "token_type": "bearer", "role_name": "OWNER"}
 
 
 @router.post("/set-credential", dependencies=[Depends(require_role("SECRETARY"))])

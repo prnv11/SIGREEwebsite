@@ -1,0 +1,43 @@
+:root {
+  --sigree-primary: #b5432b;
+  --sigree-bg: #fdf8f3;
+  --sigree-text: #2b2118;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--sigree-bg);
+  color: var(--sigree-text);
+}
+nav { display: flex; gap: 1rem; padding: 1rem; border-bottom: 1px solid #ddd; }
+nav a { color: var(--sigree-text); text-decoration: none; font-weight: 600; }
+.container { max-width: 720px; margin: 0 auto; padding: 1.5rem; }
+button {
+  background: var(--sigree-primary);
+  color: white;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+input, textarea, select {
+  width: 100%;
+  padding: 0.5rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+.card {
+  background: white;
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.tabs button.inactive { background: #eee; color: var(--sigree-text); }
+.error { color: #b5432b; margin-bottom: 1rem; }

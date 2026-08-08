@@ -139,3 +139,21 @@ async def set_payout_account(payload: PayoutAccountIn, user: dict = Depends(requ
                 payload.tenure_id,
             )
     return dict(row)
+
+
+@router.post("/{tenure_id}/reactivate", dependencies=[Depends(require_role("OWNER"))])
+async def reactivate_tenure(tenure_id: int):
+    """Manual, owner-gated reactivation after dormancy — by design not
+    automatic. See app/scheduler.py for why."""
+    pool = get_pool()
+    async with pool.acquire() as conn:
+        tenure = await conn.fetchrow("SELECT * FROM tenure WHERE id = $1", tenure_id)
+        if not tenure:
+            raise HTTPException(404, "Tenure not found")
+        if tenure["status"] != "DORMANT":
+            raise HTTPException(400, f"Tenure is {tenure['status']}, not DORMANT")
+        row = await conn.fetchrow(
+            "UPDATE tenure SET status = 'ACTIVE' WHERE id = $1 RETURNING *",
+            tenure_id,
+        )
+    return dict(row)
