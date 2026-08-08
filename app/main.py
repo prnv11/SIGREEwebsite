@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.database import connect_db, disconnect_db
-from app.routers import tenure
+from app.routers import tenure, login, event, menu, order
 
 
 @asynccontextmanager
@@ -14,7 +14,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Sigree", lifespan=lifespan)
 
+app.include_router(login.router)
 app.include_router(tenure.router)
+app.include_router(event.router)
+app.include_router(menu.router)
+app.include_router(order.router)
 
 
 @app.get("/health")

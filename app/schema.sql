@@ -30,3 +30,58 @@ CREATE TABLE position (
 );
 
 CREATE INDEX idx_position_tenure ON position(tenure_id);
+
+-- Phase 2 additions: auth credentials, events, menu, orders
+
+CREATE TABLE credential (
+    id              SERIAL PRIMARY KEY,
+    position_id     INTEGER NOT NULL UNIQUE REFERENCES position(id) ON DELETE CASCADE,
+    email           TEXT NOT NULL UNIQUE,
+    password_hash   TEXT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE event (
+    id                    SERIAL PRIMARY KEY,
+    tenure_id             INTEGER NOT NULL REFERENCES tenure(id) ON DELETE CASCADE,
+    name                  TEXT NOT NULL,
+    event_date            DATE NOT NULL,
+    order_deadline        TIMESTAMPTZ NOT NULL,
+    cancellation_allowed  BOOLEAN NOT NULL DEFAULT true,
+    color_theme           TEXT,
+    design_notes          TEXT,
+    created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE menu_item (
+    id              SERIAL PRIMARY KEY,
+    event_id        INTEGER NOT NULL REFERENCES event(id) ON DELETE CASCADE,
+    name            TEXT NOT NULL,
+    price           NUMERIC(10, 2) NOT NULL,
+    description     TEXT
+);
+
+CREATE TABLE customer_order (
+    id                  SERIAL PRIMARY KEY,
+    event_id            INTEGER NOT NULL REFERENCES event(id),
+    customer_name       TEXT NOT NULL,
+    customer_id         TEXT NOT NULL,
+    customer_phone      TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'PLACED'
+                            CHECK (status IN (
+                                'PLACED', 'CONFIRMED', 'CANCEL_REQUESTED', 'CANCELLED'
+                            )),
+    total_amount        NUMERIC(10, 2) NOT NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE order_item (
+    id              SERIAL PRIMARY KEY,
+    order_id        INTEGER NOT NULL REFERENCES customer_order(id) ON DELETE CASCADE,
+    menu_item_id    INTEGER NOT NULL REFERENCES menu_item(id),
+    quantity        INTEGER NOT NULL CHECK (quantity > 0)
+);
+
+CREATE INDEX idx_order_event ON customer_order(event_id);
+CREATE INDEX idx_order_item_order ON order_item(order_id);
+CREATE INDEX idx_event_tenure ON event(tenure_id);
